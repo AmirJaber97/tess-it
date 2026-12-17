@@ -1,27 +1,28 @@
 ---
-// A photo redrawn as ink dots: darker areas get bigger dots. The dots gather
-// into the face once when it scrolls into view, scatter away from the
-// pointer, and spring back. Reduced motion: a still dot portrait.
+// A head and shoulders made of ~24,000 points on a 3D surface. It gathers out
+// of a loose cloud when it comes into view, turns to look at the pointer,
+// and drifts back into a cloud as you scroll past it. Lit like a sculpture:
+// graphite on paper in light mode, light on dark in dark mode.
 //
-// Best source photo: head and shoulders, plain light background, strong
-// light from one side, cropped about 4:5. Background removed is better.
+// The shape is a generic bust built in code, not a real person:
+// scripts/head-cloud.py writes public/about/head.bin.
 interface Props {
-  src: string;
-  alt: string;
+  src?: string;
+  label?: string;
 }
-const { src, alt } = Astro.props;
+const { src = '/about/head.bin', label = 'A head and shoulders drawn as a cloud of points' } =
+  Astro.props;
 ---
 
-<figure class="portrait">
-  <canvas data-src={src} role="img" aria-label={alt}></canvas>
+<figure class="cloud">
+  <canvas data-src={src} role="img" aria-label={label}></canvas>
 </figure>
 
 <style>
-  .portrait {
+  .cloud {
     position: relative;
     aspect-ratio: 4 / 5;
     width: 100%;
-    touch-action: pan-y;
   }
 
   canvas {
@@ -32,166 +33,207 @@ const { src, alt } = Astro.props;
 </style>
 
 <script>
-  type P = { hx: number; hy: number; x: number; y: number; vx: number; vy: number; r: number };
-
-  const STEP = 5; // CSS px between dot centres
-  const PUSH_RADIUS = 80;
-  const SPRING = 0.07;
-  const DAMPING = 0.82;
-
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  document.querySelectorAll<HTMLCanvasElement>('.portrait canvas').forEach((canvas) => {
+  // Light comes from the upper left, slightly in front, in view space.
+  const L = (() => {
+    const v = [-0.5, 0.55, 0.65];
+    const m = Math.hypot(v[0], v[1], v[2]);
+    return v.map((c) => c / m);
+  })();
+
+  const CAMERA = 3.6; // distance from the bust's centre
+  const BUCKETS = 10; // points are drawn in this many shades
+  const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3));
+
+  async function start(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const img = new Image();
-    img.decoding = 'async';
-    img.src = canvas.dataset.src!;
+    const buf = await fetch(canvas.dataset.src!).then((r) => r.arrayBuffer());
+    const dv = new DataView(buf);
+    const n = dv.getUint32(0, true);
+    const P = new Float32Array(n * 3); // surface position
+    const N = new Float32Array(n * 3); // surface normal
+    const C = new Float32Array(n * 3); // position in the loose cloud
+    const D = new Float32Array(n); // per-point delay, top of the head first
+    const ph = new Float32Array(n); // phase for a small idle drift
+    for (let i = 0, o = 4; i < n; i++, o += 9) {
+      for (let k = 0; k < 3; k++) {
+        P[i * 3 + k] = dv.getInt16(o + k * 2, true) / 10000;
+        N[i * 3 + k] = dv.getInt8(o + 6 + k) / 127;
+      }
+      // Cloud: a wide, flattened sphere around the bust.
+      const u = Math.random() * 2 - 1;
+      const a = Math.random() * Math.PI * 2;
+      const r = 1.6 + Math.cbrt(Math.random()) * 2.4;
+      const s = Math.sqrt(1 - u * u);
+      C[i * 3] = Math.cos(a) * s * r * 1.2;
+      C[i * 3 + 1] = u * r * 0.9;
+      C[i * 3 + 2] = Math.sin(a) * s * r * 0.7;
+      D[i] = (1.8 - P[i * 3 + 1]) * 0.18 + Math.random() * 0.35;
+      ph[i] = Math.random() * Math.PI * 2;
+    }
 
-    let dots: P[] = [];
     let w = 0;
     let h = 0;
     let dpr = 1;
-    let pointer: { x: number; y: number } | null = null;
     let running = false;
-    let ink = '#16191d';
+    let visible = false;
 
-    const readInk = () => {
-      ink = getComputedStyle(document.documentElement).getPropertyValue('--su-ink').trim() || ink;
-    };
-
-    const build = () => {
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !img.naturalWidth) return;
+    const resize = () => {
+      const r = canvas.getBoundingClientRect();
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = rect.width;
-      h = rect.height;
+      w = r.width;
+      h = r.height;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
-
-      // Sample the photo at one pixel per dot, cover-fitted to the frame.
-      const cols = Math.floor(w / STEP);
-      const rows = Math.floor(h / STEP);
-      const off = document.createElement('canvas');
-      off.width = cols;
-      off.height = rows;
-      const o = off.getContext('2d', { willReadFrequently: true })!;
-      const scale = Math.max(cols / img.naturalWidth, rows / img.naturalHeight);
-      const dw = img.naturalWidth * scale;
-      const dh = img.naturalHeight * scale;
-      o.drawImage(img, (cols - dw) / 2, (rows - dh) / 2, dw, dh);
-      const data = o.getImageData(0, 0, cols, rows).data;
-
-      const old = dots;
-      dots = [];
-      for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < cols; x++) {
-          const i = (y * cols + x) * 4;
-          const a = data[i + 3] / 255;
-          const lum = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
-          const dark = (1 - lum) * a;
-          if (dark < 0.08) continue; // leave the background empty
-          const hx = x * STEP + STEP / 2;
-          const hy = y * STEP + STEP / 2;
-          dots.push({ hx, hy, x: hx, y: hy, vx: 0, vy: 0, r: (STEP / 2) * Math.sqrt(dark) * 1.05 });
-        }
-      }
-      // Keep positions if rebuilt mid-motion (resize).
-      if (old.length === dots.length) dots.forEach((d, i) => ((d.x = old[i].x), (d.y = old[i].y)));
     };
-
-    const draw = () => {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      for (const d of dots) {
-        ctx.moveTo(d.x + d.r, d.y);
-        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-      }
-      ctx.fill();
-    };
-
-    const tick = () => {
-      let moving = false;
-      for (const d of dots) {
-        if (pointer) {
-          const dx = d.x - pointer.x;
-          const dy = d.y - pointer.y;
-          const dist2 = dx * dx + dy * dy;
-          if (dist2 < PUSH_RADIUS * PUSH_RADIUS) {
-            const dist = Math.sqrt(dist2) || 1;
-            const f = (1 - dist / PUSH_RADIUS) * 6;
-            d.vx += (dx / dist) * f;
-            d.vy += (dy / dist) * f;
-          }
-        }
-        d.vx = (d.vx + (d.hx - d.x) * SPRING) * DAMPING;
-        d.vy = (d.vy + (d.hy - d.y) * SPRING) * DAMPING;
-        d.x += d.vx;
-        d.y += d.vy;
-        if (Math.abs(d.vx) > 0.02 || Math.abs(d.vy) > 0.02 || Math.abs(d.hx - d.x) > 0.3) moving = true;
-      }
-      draw();
-      // Stop the loop once everything has settled; the pointer restarts it.
-      if (moving || pointer) requestAnimationFrame(tick);
-      else running = false;
-    };
-
-    const start = () => {
-      if (reduced || running) return;
-      running = true;
-      requestAnimationFrame(tick);
-    };
-
-    const scatter = () => {
-      for (const d of dots) {
-        const a = Math.random() * Math.PI * 2;
-        const r = 120 + Math.random() * Math.max(w, h) * 0.6;
-        d.x = d.hx + Math.cos(a) * r;
-        d.y = d.hy + Math.sin(a) * r;
-      }
-    };
-
-    img.addEventListener('load', () => {
-      readInk();
-      build();
-      if (reduced) return draw();
-
-      // Gather once, the first time the portrait is on screen.
-      scatter();
-      draw();
-      const io = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((e) => e.isIntersecting)) {
-            io.disconnect();
-            start();
-          }
-        },
-        { threshold: 0.35 }
-      );
-      io.observe(canvas);
-    });
-
-    if (!reduced) {
-      canvas.addEventListener('pointermove', (e) => {
-        const r = canvas.getBoundingClientRect();
-        pointer = { x: e.clientX - r.left, y: e.clientY - r.top };
-        start();
-      });
-      canvas.addEventListener('pointerleave', () => (pointer = null));
-    }
-
+    resize();
     new ResizeObserver(() => {
-      build();
-      draw();
+      resize();
+      if (!running) draw(performance.now());
     }).observe(canvas);
 
-    // Follow the light/dark switch.
+    let dark = false;
+    let ink = '#16191d';
+    const readTheme = () => {
+      dark = document.documentElement.classList.contains('dark');
+      ink = getComputedStyle(document.documentElement).getPropertyValue('--su-ink').trim() || ink;
+    };
+    readTheme();
     new MutationObserver(() => {
-      readInk();
-      draw();
+      readTheme();
+      if (!running) draw(performance.now());
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+    // Where the head looks: the pointer anywhere on the page. Without a
+    // pointer (phones), or after a few quiet seconds, it sways slowly.
+    let yaw = reduced ? 0.35 : 0;
+    let pitch = 0.04;
+    let lookYaw = 0;
+    let lookPitch = 0;
+    let lastPointer = -1e9;
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType === 'touch') return;
+        const r = canvas.getBoundingClientRect();
+        const dx = (e.clientX - (r.left + r.width / 2)) / (window.innerWidth / 2);
+        const dy = (e.clientY - (r.top + r.height * 0.35)) / (window.innerHeight / 2);
+        lookYaw = Math.max(-1, Math.min(1, dx)) * 0.75;
+        lookPitch = Math.max(-1, Math.min(1, dy)) * 0.28;
+        lastPointer = performance.now();
+        wake();
+      },
+      { passive: true }
+    );
+
+    let born = -1; // when it first came into view
+    const paths: Path2D[] = [];
+
+    function draw(now: number) {
+      const t = now / 1000;
+      // Gathering: 0 = cloud, 1 = bust. Scrolling past pulls it apart again.
+      const r = canvas.getBoundingClientRect();
+      const gone = Math.max(0, Math.min(1, -r.top / (r.height * 0.75)));
+      const life = reduced ? 99 : born < 0 ? 0 : (now - born) / 1000;
+
+      if (!reduced) {
+        const idle = now - lastPointer > 4000;
+        const ty = idle ? Math.sin(t * 0.35) * 0.4 : lookYaw;
+        const tp = idle ? 0.04 + Math.sin(t * 0.23) * 0.05 : lookPitch;
+        yaw += (ty - yaw) * 0.06;
+        pitch += (tp - pitch) * 0.06;
+      }
+      const cy = Math.cos(yaw);
+      const sy = Math.sin(yaw);
+      const cp = Math.cos(pitch);
+      const sp = Math.sin(pitch);
+      const scale = h / 4.1;
+      const ox = w / 2;
+      const oy = h * 0.5;
+      const size = Math.max(1.2, w / 230);
+
+      for (let b = 0; b < BUCKETS; b++) paths[b] = new Path2D();
+
+      for (let i = 0; i < n; i++) {
+        const j = i * 3;
+        // Rotate the normal first: points facing away are skipped, so no
+        // depth sorting is needed.
+        const nx = N[j] * cy + N[j + 2] * sy;
+        const nz0 = -N[j] * sy + N[j + 2] * cy;
+        const ny = N[j + 1] * cp - nz0 * sp;
+        const nz = N[j + 1] * sp + nz0 * cp;
+
+        const k = ease((life - D[i]) / 1.3) * (1 - ease(gone * 1.4 - D[i] * 0.4));
+        if (k > 0.98 && nz < -0.15) continue;
+
+        let x = C[j] + (P[j] - C[j]) * k;
+        let y = C[j + 1] + (P[j + 1] - C[j + 1]) * k;
+        const z = C[j + 2] + (P[j + 2] - C[j + 2]) * k;
+        const drift = (1 - k) * 0.08 + 0.004;
+        x += Math.sin(t * 0.7 + ph[i]) * drift;
+        y += Math.cos(t * 0.6 + ph[i] * 1.3) * drift;
+
+        // Yaw around y, then pitch around x.
+        const rx = x * cy + z * sy;
+        const rz0 = -x * sy + z * cy;
+        const ry = y * cp - rz0 * sp;
+        const rz = y * sp + rz0 * cp;
+
+        if (rz > CAMERA - 0.8) continue; // too close to the eye
+        const f = CAMERA / (CAMERA - rz);
+        const px = ox + rx * f * scale;
+        const py = oy - ry * f * scale;
+        if (px < 0 || py < 0 || px > w || py > h) continue;
+
+        const lit = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+        // Light mode: shadows carry the ink. Dark mode: lit faces glow.
+        const rim = (1 - Math.abs(nz)) ** 2;
+        let shade = dark
+          ? 0.12 + 0.8 * lit + 0.1 * rim
+          : 0.24 + 0.58 * (1 - lit) + 0.12 * rim;
+        if (shade > 1) shade = 1;
+        shade = shade * k + 0.35 * (1 - k); // loose cloud points are even
+        const bucket = Math.min(BUCKETS - 1, Math.floor(shade * BUCKETS));
+        const s = size * Math.min(f, 1.5);
+        paths[bucket].rect(px - s / 2, py - s / 2, s, s);
+      }
+
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx!.clearRect(0, 0, w, h);
+      ctx!.fillStyle = ink;
+      for (let b = 0; b < BUCKETS; b++) {
+        ctx!.globalAlpha = (b + 0.5) / BUCKETS;
+        ctx!.fill(paths[b]);
+      }
+      ctx!.globalAlpha = 1;
+    }
+
+    const frame = (now: number) => {
+      draw(now);
+      if (visible && !document.hidden) requestAnimationFrame(frame);
+      else running = false;
+    };
+    function wake() {
+      if (reduced || running || !visible) return;
+      running = true;
+      requestAnimationFrame(frame);
+    }
+
+    new IntersectionObserver((entries) => {
+      visible = entries.some((e) => e.isIntersecting);
+      if (visible && born < 0) born = performance.now();
+      wake();
+    }).observe(canvas);
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('scroll', wake, { passive: true });
+
+    draw(performance.now());
+  }
+
+  document.querySelectorAll<HTMLCanvasElement>('.cloud canvas').forEach((c) => {
+    start(c).catch(() => {});
   });
 </script>

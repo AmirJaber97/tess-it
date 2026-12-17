@@ -1,13 +1,6 @@
 ---
-import { existsSync } from 'node:fs';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ParticlePortrait from '../components/ParticlePortrait.astro';
-
-// The portrait is a generic bust drawn by scripts/generic-portrait.py
-// (python3 scripts/generic-portrait.py out.png, then convert to WebP).
-// Replace public/about/portrait.webp with a real photo any time.
-const portrait = '/about/portrait.webp';
-const hasPortrait = existsSync(`${process.cwd()}/public${portrait}`);
 ---
 
 <BaseLayout
@@ -15,10 +8,7 @@ const hasPortrait = existsSync(`${process.cwd()}/public${portrait}`);
   description="tess-it is where Emir builds his own small, carefully made apps for Mac, mobile, and the web."
 >
   <div
-    class:list={[
-      'mx-auto max-w-5xl px-6 pt-14 sm:pt-20',
-      hasPortrait && 'grid items-start gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]',
-    ]}
+    class="mx-auto grid max-w-5xl items-start gap-12 px-6 pt-14 sm:pt-20 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]"
   >
     <div>
       <h1>Hi, I&rsquo;m Emir</h1>
@@ -43,6 +33,6 @@ const hasPortrait = existsSync(`${process.cwd()}/public${portrait}`);
       </div>
     </div>
 
-    {hasPortrait && <ParticlePortrait src={portrait} alt="A portrait drawn in ink dots" />}
+    <ParticlePortrait />
   </div>
 </BaseLayout>

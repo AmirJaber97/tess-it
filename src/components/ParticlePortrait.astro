@@ -5,15 +5,27 @@
 // as you scroll past. Reduced motion: a still halftone.
 //
 // The source is a cut-out with a transparent background (alpha = person).
+//
+// Eyes (optional): each eye opening as an ellipse in the source image's
+// pixels. Inside it the photo itself is slid a little toward the pointer,
+// most at the centre and not at all at the lids, so the real iris looks
+// at the cursor while the dots stay the same as everywhere else.
+interface Eye {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+}
 interface Props {
   src: string;
   label: string;
+  eyes?: Eye[];
 }
-const { src, label } = Astro.props;
+const { src, label, eyes = [] } = Astro.props;
 ---
 
 <figure class="particles">
-  <canvas data-src={src} role="img" aria-label={label}></canvas>
+  <canvas data-src={src} data-eyes={JSON.stringify(eyes)} role="img" aria-label={label}></canvas>
 </figure>
 
 <style>
@@ -47,10 +59,23 @@ const { src, label } = Astro.props;
     img.decoding = 'async';
     img.src = canvas.dataset.src!;
 
-    // Per dot: home, position, velocity, scatter offset, light value.
+    // Per dot: home, position, velocity, scatter offset, light value, and
+    // which eye it belongs to (-1: none).
     let n = 0;
     let hx = new Float32Array(0);
     let hy = hx, x = hx, y = hx, vx = hx, vy = hx, sx = hx, sy = hx, lum = hx;
+    let eyeOf = new Int8Array(0);
+
+    type Eye = { x: number; y: number; rx: number; ry: number };
+    const eyesSrc: Eye[] = JSON.parse(canvas.dataset.eyes || '[]');
+    // The same eyes in canvas pixels, plus how far the iris is slid now.
+    let eyes: (Eye & { gx: number; gy: number })[] = [];
+    // The photo's brightness at full size, read when the iris is slid.
+    let srcLum = new Float32Array(0);
+    let srcW = 0;
+    let srcH = 0;
+    let toSrc = (v: number, axis: 0 | 1) => v;
+    let gaze: { x: number; y: number } | null = null; // pointer, page coords
 
     let w = 0;
     let h = 0;
@@ -89,6 +114,36 @@ const { src, label } = Astro.props;
       o.drawImage(img, (cols - dw) / 2, (rows - dh) / 2, dw, dh);
       const data = o.getImageData(0, 0, cols, rows).data;
 
+      // Source pixels to canvas pixels, matching the cover fit above.
+      const toX = (v: number) => ((cols - dw) / 2 + v * k) * STEP;
+      const toY = (v: number) => ((rows - dh) / 2 + v * k) * STEP;
+      const s = k * STEP;
+      toSrc = (v, axis) =>
+        (v / STEP - (axis === 0 ? (cols - dw) / 2 : (rows - dh) / 2)) / k;
+      eyes = eyesSrc.map((e) => ({
+        x: toX(e.x),
+        y: toY(e.y),
+        rx: e.rx * s,
+        ry: e.ry * s,
+        gx: 0,
+        gy: 0,
+      }));
+      if (eyes.length && !srcLum.length) {
+        srcW = img.naturalWidth;
+        srcH = img.naturalHeight;
+        const full = document.createElement('canvas');
+        full.width = srcW;
+        full.height = srcH;
+        const f = full.getContext('2d', { willReadFrequently: true })!;
+        f.drawImage(img, 0, 0);
+        const d = f.getImageData(0, 0, srcW, srcH).data;
+        srcLum = new Float32Array(srcW * srcH);
+        for (let i = 0; i < srcLum.length; i++)
+          srcLum[i] = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255;
+      }
+      const inEye = (px: number, py: number) =>
+        eyes.findIndex((e) => ((px - e.x) / e.rx) ** 2 + ((py - e.y) / e.ry) ** 2 < 1);
+
       const pts: number[] = [];
       for (let j = 0; j < rows; j++) {
         for (let i = 0; i < cols; i++) {
@@ -99,13 +154,14 @@ const { src, label } = Astro.props;
           pts.push(
             i * STEP + STEP / 2 + (Math.random() - 0.5) * 0.9,
             j * STEP + STEP / 2 + (Math.random() - 0.5) * 0.9,
-            l
+            l,
+            inEye(i * STEP + STEP / 2, j * STEP + STEP / 2)
           );
         }
       }
 
       const old = { n, x, y, vx, vy };
-      n = pts.length / 3;
+      n = pts.length / 4;
       hx = new Float32Array(n);
       hy = new Float32Array(n);
       x = new Float32Array(n);
@@ -115,10 +171,12 @@ const { src, label } = Astro.props;
       sx = new Float32Array(n);
       sy = new Float32Array(n);
       lum = new Float32Array(n);
+      eyeOf = new Int8Array(n);
       for (let i = 0; i < n; i++) {
-        hx[i] = pts[i * 3];
-        hy[i] = pts[i * 3 + 1];
-        lum[i] = pts[i * 3 + 2];
+        hx[i] = pts[i * 4];
+        hy[i] = pts[i * 4 + 1];
+        lum[i] = pts[i * 4 + 2];
+        eyeOf[i] = pts[i * 4 + 3];
         const a = Math.random() * Math.PI * 2;
         const d = 60 + Math.random() * Math.max(w, h) * 0.7;
         sx[i] = Math.cos(a) * d;
@@ -138,6 +196,21 @@ const { src, label } = Astro.props;
       }
     };
 
+    // Average brightness around a point of the photo, over about one dot's
+    // worth of pixels, so slid dots match their neighbours.
+    const sampleLum = (sx0: number, sy0: number) => {
+      const rad = Math.max(1, Math.round(STEP / (2 * (w / srcW || 1))));
+      let sum = 0;
+      let cnt = 0;
+      for (let yy = Math.round(sy0) - rad; yy <= Math.round(sy0) + rad; yy++)
+        for (let xx = Math.round(sx0) - rad; xx <= Math.round(sx0) + rad; xx++)
+          if (xx >= 0 && yy >= 0 && xx < srcW && yy < srcH) {
+            sum += srcLum[yy * srcW + xx];
+            cnt++;
+          }
+      return cnt ? sum / cnt : 0.5;
+    };
+
     const draw = () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
@@ -145,11 +218,21 @@ const { src, label } = Astro.props;
       ctx.beginPath();
       const max = STEP * 0.58;
       for (let i = 0; i < n; i++) {
+        let l = lum[i];
+        const ei = eyeOf[i];
+        if (ei >= 0) {
+          // Read the photo slid toward the pointer: fully at the centre of
+          // the eye, fading to nothing at the lids.
+          const e = eyes[ei];
+          const q = ((hx[i] - e.x) / e.rx) ** 2 + ((hy[i] - e.y) / e.ry) ** 2;
+          const wgt = Math.max(0, 1 - q) ** 1.5;
+          if (wgt > 0) l = sampleLum(toSrc(hx[i] - e.gx * wgt, 0), toSrc(hy[i] - e.gy * wgt, 1));
+        }
         // Light mode: dark areas get big ink dots. Dark mode: light areas
         // get big light dots, with a floor so the sweater still shows.
         const t = dark
-          ? 0.05 + Math.min(0.9, Math.pow(lum[i], 1.2) * 1.15)
-          : Math.min(0.72, Math.pow(1 - lum[i], 1.5) * 1.1);
+          ? 0.05 + Math.min(0.9, Math.pow(l, 1.2) * 1.15)
+          : Math.min(0.72, Math.pow(1 - l, 1.5) * 1.1);
         if (t < 0.05) continue;
         const r = max * Math.sqrt(t);
         ctx.moveTo(x[i] + r, y[i]);
@@ -163,6 +246,24 @@ const { src, label } = Astro.props;
       // Scrolling past pulls the portrait apart again.
       const gone = Math.max(0, Math.min(1, -r.top / (r.height * 0.8)));
       let moving = false;
+
+      // The irises turn toward the pointer, within each eye opening.
+      for (const e of eyes) {
+        let tx = 0;
+        let ty = 0;
+        if (gaze) {
+          const dx = gaze.x - (r.left + e.x);
+          const dy = gaze.y - (r.top + e.y);
+          const d = Math.hypot(dx, dy) || 1;
+          const reach = Math.min(1, d / 220);
+          tx = (dx / d) * reach * e.rx * 0.38;
+          ty = (dy / d) * reach * e.ry * 0.22;
+        }
+        e.gx += (tx - e.gx) * 0.18;
+        e.gy += (ty - e.gy) * 0.18;
+        if (Math.abs(tx - e.gx) > 0.05 || Math.abs(ty - e.gy) > 0.05) moving = true;
+      }
+
       for (let i = 0; i < n; i++) {
         const tx = hx[i] + sx[i] * gone;
         const ty = hy[i] + sy[i] * gone;
@@ -221,6 +322,21 @@ const { src, label } = Astro.props;
         wake();
       });
       canvas.addEventListener('pointerleave', () => (pointer = null));
+      if (eyesSrc.length) {
+        window.addEventListener(
+          'pointermove',
+          (e) => {
+            if (e.pointerType === 'touch') return;
+            gaze = { x: e.clientX, y: e.clientY };
+            wake();
+          },
+          { passive: true }
+        );
+        document.addEventListener('pointerleave', () => {
+          gaze = null;
+          wake();
+        });
+      }
       window.addEventListener('scroll', wake, { passive: true });
       // A tab opened in the background starts once it's shown.
       document.addEventListener('visibilitychange', wake);

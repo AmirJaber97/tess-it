@@ -33,6 +33,13 @@ import ParticlePortrait from '../components/ParticlePortrait.astro';
       </div>
     </div>
 
-    <ParticlePortrait src="/about/emir.webp" label="Portrait of Emir, drawn in dots" />
+    <ParticlePortrait
+      src="/about/emir.webp"
+      label="Portrait of Emir, drawn in dots"
+      eyes={[
+        { x: 109, y: 120.5, rx: 10, ry: 5.5 },
+        { x: 143.5, y: 117, rx: 13, ry: 5.5 },
+      ]}
+    />
   </div>
 </BaseLayout>

@@ -16,7 +16,7 @@ const apps = defineCollection({
     webUrl: z.string().url().optional(),
     downloadUrl: z.string().url().optional(),
     platforms: z.array(z.enum(['ios', 'android', 'web', 'windows', 'macos', 'linux'])).default([]),
-    // Which sunset-stripe color this app carries throughout the site.
+    // The app's own colour, kept for future per-app touches.
     accent: z.enum(['tangerine', 'magenta', 'golden', 'teal']).default('tangerine'),
     published: z.boolean().default(true),
     releaseDate: z.date(),

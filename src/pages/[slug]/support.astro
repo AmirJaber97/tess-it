@@ -12,67 +12,39 @@ export async function getStaticPaths() {
 
 const { entry } = Astro.props;
 const slug = entry.data.slug ?? entry.slug;
-const { name, icon, accent, supportEmail, responseTime, quickStart, faq, privacyNote } = entry.data;
+const { name, icon, supportEmail, responseTime, quickStart, faq, privacyNote } = entry.data;
 
-const mailto = `mailto:${supportEmail}?subject=${encodeURIComponent(`${name} — support`)}`;
+const mailto = `mailto:${supportEmail}?subject=${encodeURIComponent(`${name} support`)}`;
+
+// Wrap Mac shortcuts (⌘⇧⌥N, ⌘K, ⌘⌫…) in <kbd> so they read as keys.
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const withKeys = (s: string) => esc(s).replace(/([⌘⇧⌥⌃]+[A-Z0-9⌫])/g, '<kbd>$1</kbd>');
 ---
 
 <BaseLayout title={`${name} Support — Tess It`} description={`Get help with ${name}.`}>
-  <div class="mx-auto max-w-2xl px-6 pt-12" style={`--app-accent: var(--su-${accent})`}>
-    <a
-      href={`/${slug}/`}
-      class="inline-flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.14em] text-ink-muted transition-colors hover:text-ink"
-    >
-      <img
-        src={icon}
-        alt=""
-        width="24"
-        height="24"
-        class="size-6 rounded-md"
-        transition:name={`app-icon-${slug}`}
-      />
-      ← {name}
+  <div class="mx-auto max-w-3xl px-6 pt-10">
+    <a href={`/${slug}/`} class="link muted inline-flex items-center gap-2.5 text-[0.94rem]">
+      <img src={icon} alt="" width="24" height="24" class="size-6 rounded-md" />
+      {name}
     </a>
 
-    <p class="eyebrow mt-12">Support</p>
-    <h1 class="mt-3 font-display text-3xl font-medium tracking-tight sm:text-4xl">How can I help?</h1>
-
-    <!-- The fastest path first: a direct line to a human. -->
-    <div class="mt-8 rounded-2xl border border-line bg-surface p-6 sm:p-7">
-      <p class="leading-relaxed text-ink-muted">
-        Need help with {name}? Email me directly — no forms, no bots. I respond within {responseTime}.
-      </p>
-      <a
-        href={mailto}
-        class="mt-5 inline-flex items-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-medium text-bg transition-[translate,scale,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-12px_var(--app-accent)] active:scale-[0.97]"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          class="size-4"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <rect x="3" y="5" width="18" height="14" rx="2"></rect>
-          <path d="m3 7 9 6 9-6"></path>
-        </svg>
-        {supportEmail}
-      </a>
-    </div>
+    <h1 class="mt-10">{name} support</h1>
+    <p class="mt-5 max-w-[36rem] text-[1.08rem] leading-relaxed">
+      Write to me directly. There&rsquo;s no form and no bot, and I answer within {responseTime}.
+    </p>
+    <p class="mt-4">
+      <a href={mailto} class="link text-[1.25rem] font-semibold tracking-tight">{supportEmail}</a>
+    </p>
 
     {
       quickStart.length > 0 && (
-        <section>
-          <h2 class="mt-14 font-display text-xl font-medium tracking-tight">Quick start</h2>
-          <dl class="mt-4 divide-y divide-line border-y border-line">
+        <section class="pt-16" aria-labelledby="start">
+          <h2 id="start">Quick start</h2>
+          <dl class="mt-6 border-t border-ink">
             {quickStart.map((row) => (
-              <div class="flex flex-col gap-1 py-4 sm:flex-row sm:gap-6">
-                <dt class="shrink-0 font-mono text-xs uppercase tracking-[0.14em] text-ink-muted sm:w-28 sm:pt-0.5">
-                  {row.label}
-                </dt>
-                <dd class="leading-relaxed">{row.value}</dd>
+              <div class="grid gap-x-8 gap-y-1 border-b border-line py-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
+                <dt class="font-semibold">{row.label}</dt>
+                <dd class="leading-relaxed" set:html={withKeys(row.value)} />
               </div>
             ))}
           </dl>
@@ -82,21 +54,16 @@ const mailto = `mailto:${supportEmail}?subject=${encodeURIComponent(`${name} —
 
     {
       faq.length > 0 && (
-        <section>
-          <h2 class="mt-14 font-display text-xl font-medium tracking-tight">Common questions</h2>
-          <div class="mt-4 divide-y divide-line border-y border-line">
+        <section class="pt-16" aria-labelledby="faq">
+          <h2 id="faq">Common questions</h2>
+          <div class="mt-6 border-t border-ink">
             {faq.map((item) => (
-              <details class="faq group">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium [&::-webkit-details-marker]:hidden">
+              <details class="faq border-b border-line">
+                <summary class="flex cursor-pointer list-none items-start justify-between gap-6 py-4 font-semibold [&::-webkit-details-marker]:hidden">
                   {item.q}
-                  <span
-                    class="shrink-0 text-ink-muted transition-transform duration-300 group-open:rotate-45"
-                    aria-hidden="true"
-                  >
-                    +
-                  </span>
+                  <span class="sign shrink-0 font-normal text-ink-muted" aria-hidden="true" />
                 </summary>
-                <p class="faq-answer pb-5 leading-relaxed text-ink-muted">{item.a}</p>
+                <p class="muted max-w-[38rem] pb-5 leading-relaxed" set:html={withKeys(item.a)} />
               </details>
             ))}
           </div>
@@ -104,38 +71,19 @@ const mailto = `mailto:${supportEmail}?subject=${encodeURIComponent(`${name} —
       )
     }
 
-    {
-      privacyNote && (
-        <section class="mt-14 rounded-2xl border border-line bg-surface p-6 sm:p-7">
-          <p class="eyebrow">Privacy</p>
-          <p class="mt-2 leading-relaxed text-ink-muted">{privacyNote}</p>
-          <p class="mt-3">
-            <a
-              href={`/${slug}/privacy/`}
-              class="font-mono text-xs text-accent underline underline-offset-4"
-            >
-              Read the full privacy policy →
-            </a>
-          </p>
-        </section>
-      )
-    }
-
-    <p class="mt-12 font-mono text-xs text-ink-muted">
-      Contact: <a href={mailto} class="text-accent underline underline-offset-4">{supportEmail}</a>
+    <p class="mt-16 max-w-[38rem] border-t border-line pt-6 leading-relaxed">
+      {privacyNote ? `${privacyNote} ` : ''}The details are in the
+      <a href={`/${slug}/privacy/`} class="link">{name} privacy policy</a>.
     </p>
   </div>
 </BaseLayout>
 
 <style>
-  .faq-answer {
-    animation: faq-open 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  .sign::before {
+    content: 'Show';
+    font-size: 0.9rem;
   }
-
-  @keyframes faq-open {
-    from {
-      opacity: 0;
-      transform: translateY(-4px);
-    }
+  .faq[open] .sign::before {
+    content: 'Hide';
   }
 </style>

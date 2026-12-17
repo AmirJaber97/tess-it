@@ -3,39 +3,40 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
-  Sunset Terminal design system.
-  Semantic tokens live on :root / .dark and flip with the theme;
-  @theme inline maps them to Tailwind utilities (bg-surface, text-ink, …).
+  Desk design system.
+  The page is a desk (cool aluminium grey), content that matters sits on
+  white paper, and amber is SlideNote's tab colour: used for the note tab
+  and the focus ring, nowhere else. One family (IBM Plex Sans); Plex Mono
+  only for things that really are code: shortcuts and file paths.
+
+  The --su-* names are kept so per-app accents (`--su-${accent}`) still work.
 */
 :root {
-  --su-bg: #fbf5ea;
-  --su-surface: #fffdf7;
-  --su-ink: #221f1a;
-  --su-ink-muted: #6e675c;
-  --su-border: #e7dfce;
+  --su-bg: #dde2e6;
+  --su-surface: #ffffff;
+  --su-ink: #16191d;
+  --su-ink-muted: #4d555c;
+  --su-border: #b8c0c7;
+  --su-tab: #e3a21a;
 
-  --su-tangerine: #f2521b;
-  --su-magenta: #d9327a;
-  --su-golden: #f2a93b;
-  --su-teal: #1e9e8e;
-
-  /* Accent text needs extra contrast against the cream canvas. */
-  --su-accent-text: #c83d0d;
+  --su-tangerine: #e2561f;
+  --su-magenta: #c4366f;
+  --su-golden: #e3a21a;
+  --su-teal: #17877a;
 }
 
 .dark {
-  --su-bg: #16141f;
-  --su-surface: #201d2b;
-  --su-ink: #f4efe4;
-  --su-ink-muted: #a39daf;
-  --su-border: #332f40;
+  --su-bg: #23282d;
+  --su-surface: #2e343a;
+  --su-ink: #eef1f3;
+  --su-ink-muted: #a8b1b9;
+  --su-border: #454d55;
+  --su-tab: #f0b43c;
 
-  --su-tangerine: #ff6b35;
-  --su-magenta: #f0529c;
-  --su-golden: #ffc14d;
-  --su-teal: #2cc9b5;
-
-  --su-accent-text: #ff7d4d;
+  --su-tangerine: #ff7a45;
+  --su-magenta: #ef6aa3;
+  --su-golden: #f0b43c;
+  --su-teal: #3cc3b2;
 }
 
 @theme inline {
@@ -44,16 +45,10 @@
   --color-ink: var(--su-ink);
   --color-ink-muted: var(--su-ink-muted);
   --color-line: var(--su-border);
+  --color-tab: var(--su-tab);
 
-  --color-tangerine: var(--su-tangerine);
-  --color-magenta: var(--su-magenta);
-  --color-golden: var(--su-golden);
-  --color-teal: var(--su-teal);
-  --color-accent: var(--su-accent-text);
-
-  --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+  --font-body: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
 }
 
 @layer base {
@@ -61,15 +56,11 @@
     background-color: var(--su-bg);
     color: var(--su-ink);
     font-family: var(--font-body);
+    font-size: 106.25%; /* 17px body */
+    line-height: 1.6;
     -webkit-text-size-adjust: 100%;
     scrollbar-gutter: stable;
     -webkit-tap-highlight-color: transparent;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    html {
-      scroll-behavior: smooth;
-    }
   }
 
   body {
@@ -78,156 +69,102 @@
     flex-direction: column;
   }
 
+  /* Type scale (~1.333): 17 · 22.7 · 30 · 40 · 54 */
+  h1 {
+    font-size: clamp(2.35rem, 1.6rem + 3vw, 3.2rem);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  h2 {
+    font-size: clamp(1.6rem, 1.3rem + 1.2vw, 1.9rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  /* Links are plain underlined ink: no colour coding, no arrows. */
+  a.link,
+  .prose a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    transition: text-decoration-color 0.15s;
+  }
+
+  a.link:hover,
+  .prose a:hover {
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 2px;
+  }
+
+  kbd,
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+  }
+
+  kbd {
+    padding: 0.05em 0.4em;
+    border: 1px solid var(--su-border);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--su-surface);
+    white-space: nowrap;
+  }
+
   ::selection {
-    background-color: var(--su-tangerine);
-    color: #fffdf7;
+    background-color: var(--su-tab);
+    color: #16191d;
   }
 
   :focus-visible {
-    outline: 2px solid var(--su-tangerine);
+    outline: 3px solid var(--su-tab);
     outline-offset: 2px;
     border-radius: 2px;
   }
 }
 
 @layer components {
-  /* The four-color signature stripe (top of viewport, heading underlines). */
-  .sunset-stripe {
-    background: linear-gradient(
-      to right,
-      var(--su-tangerine) 0 25%,
-      var(--su-magenta) 25% 50%,
-      var(--su-golden) 50% 75%,
-      var(--su-teal) 75% 100%
-    );
+  /* Long-form text on a readable measure. */
+  .prose {
+    max-width: 38rem;
   }
 
-  /* Mono eyebrow label: "01 / APPS" */
-  .eyebrow {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+  .prose p + p {
+    margin-top: 1em;
+  }
+
+  .prose h2 {
+    margin-top: 2.2rem;
+    font-size: 1.35rem;
+  }
+
+  .prose h2 + p {
+    margin-top: 0.5rem;
+  }
+
+  .prose em {
+    font-style: italic;
+  }
+
+  .prose strong {
+    font-weight: 600;
+  }
+
+  .muted {
     color: var(--su-ink-muted);
-  }
-
-  /* Above-the-fold entrance: pure CSS so it needs no JS and runs on load.
-     The reduced-motion override below swaps it for an opacity fade. */
-  .hero-enter {
-    animation: hero-enter 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: var(--enter-delay, 0s);
-  }
-
-  @keyframes hero-enter {
-    from {
-      opacity: 0;
-      transform: translateY(18px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  /* Section headings get a short sunset underline. On .reveal headings it
-     draws in once revealed (always drawn without JS or without .reveal). */
-  .heading-rule {
-    position: relative;
-    padding-bottom: 0.85rem;
-  }
-
-  .heading-rule::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 4px;
-    width: 64px;
-    border-radius: 2px;
-    background: linear-gradient(
-      to right,
-      var(--su-tangerine) 0 25%,
-      var(--su-magenta) 25% 50%,
-      var(--su-golden) 50% 75%,
-      var(--su-teal) 75% 100%
-    );
-    transform-origin: left;
-    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
-  }
-
-  html.js .heading-rule.reveal:not(.is-revealed)::after {
-    transform: scaleX(0);
-  }
-}
-
-@layer utilities {
-  /* Scroll-reveal: elements start hidden, .is-revealed fades them up.
-     The observer script adds the class; no-JS visitors see content because
-     the hidden state is only applied when the script has run (html.js). */
-  html.js .reveal {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-
-  html.js .reveal.is-revealed {
-    opacity: 1;
-    transform: translateY(0);
-    transition:
-      opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-    transition-delay: var(--reveal-delay, 0s);
-  }
-}
-
-/*
-  View-transition choreography. <main> carries view-transition-name: page
-  (set here, not via a directive, so Astro doesn't inject competing
-  animations). Header, stripe, and footer are part of the root group,
-  which we pin static — identical across pages, so they appear rock-solid
-  while only the page content moves.
-*/
-main {
-  view-transition-name: page;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(page) {
-    animation: vt-leave 0.25s cubic-bezier(0.4, 0, 1, 1) both;
-  }
-
-  ::view-transition-new(page) {
-    animation: vt-enter 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.07s both;
-  }
-}
-
-@keyframes vt-leave {
-  to {
-    opacity: 0;
-    transform: translateY(-18px);
-  }
-}
-
-@keyframes vt-enter {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-}
-
-/*
-  Reduced motion: reduce, don't remove. Movement (slides, parallax, scaling,
-  typing) is stripped by the blanket rule below; the entrance animations are
-  then re-enabled as gentle opacity-only fades. The class selectors win over
-  the universal rule, so these fades survive the blanket kill.
-*/
-@keyframes fade-only {
-  from {
-    opacity: 0;
   }
 }
 
@@ -240,20 +177,28 @@ main {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
 
-  html.js .reveal {
-    transform: none;
-  }
-
-  html.js .reveal.is-revealed {
-    transition: opacity 0.5s ease !important;
-    transition-duration: 0.5s !important;
-  }
-
-  .hero-enter,
-  .site-header,
-  .page-main {
-    animation: fade-only 0.45s ease both !important;
-    animation-duration: 0.45s !important;
+/* Header: wordmark and theme switch share the top row on a phone, with the
+   links below; from 640px everything sits on one line. */
+.site-header {
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'logo theme'
+    'nav nav';
+}
+.site-header > a:first-child {
+  grid-area: logo;
+}
+.site-nav {
+  grid-area: nav;
+}
+.site-theme {
+  grid-area: theme;
+}
+@media (min-width: 640px) {
+  .site-header {
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas: 'logo nav theme';
   }
 }

@@ -2,13 +2,26 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="Contact | Tess It">
-  <main class="mx-auto max-w-3xl p-6">
-    <h1 class="mb-6 text-3xl font-bold">Contact</h1>
-    <p>Email <a href="mailto:support@tess-it.net">support@tess-it.net</a>.</p>
-    <p class="mt-4">
-      For client work, see <a href="/work/">Work with me</a> or write to
-      <a href="mailto:hello@tess-it.net">hello@tess-it.net</a>.
-    </p>
-  </main>
+<BaseLayout title="Contact — Tess It" description="How to reach Emir at tess-it.">
+  <div class="mx-auto max-w-5xl px-6 pt-14 sm:pt-20">
+    <h1>Contact</h1>
+    <dl class="mt-10 max-w-[40rem] border-t border-ink">
+      <div class="grid gap-x-10 gap-y-1 border-b border-line py-6 sm:grid-cols-[12rem_minmax(0,1fr)]">
+        <dt class="font-semibold">Help with an app</dt>
+        <dd>
+          <a href="mailto:support@tess-it.net" class="link">support@tess-it.net</a>
+          <span class="muted block text-[0.95rem]">I answer within one or two working days.</span>
+        </dd>
+      </div>
+      <div class="grid gap-x-10 gap-y-1 border-b border-line py-6 sm:grid-cols-[12rem_minmax(0,1fr)]">
+        <dt class="font-semibold">A project for me</dt>
+        <dd>
+          <a href="mailto:hello@tess-it.net" class="link">hello@tess-it.net</a>
+          <span class="muted block text-[0.95rem]">
+            What I build is on <a href="/work/" class="link">Work with me</a>.
+          </span>
+        </dd>
+      </div>
+    </dl>
+  </div>
 </BaseLayout>

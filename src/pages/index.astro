@@ -2,250 +2,210 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AppCard from '../components/AppCard.astro';
-import AppStoreBadge from '../components/AppStoreBadge.astro';
 
 const apps = (await getCollection('apps', ({ data }) => data.published)).sort(
   (a, b) => b.data.releaseDate.valueOf() - a.data.releaseDate.valueOf()
 );
 
-// Lead with one app, big and product-led; the rest fall into a grid below.
-const [featured, ...rest] = apps;
-const f = featured?.data;
-const fSlug = f?.slug ?? featured?.slug;
-const fStore = f?.platforms.includes('macos') ? 'mac' : 'ios';
-const fShowBadge = !!f && (f.platforms.includes('macos') || f.platforms.includes('ios'));
+// The newest app sits on the desk beside the note.
+const featured = apps[0]?.data;
+const featuredSlug = featured?.slug ?? apps[0]?.slug;
 ---
 
 <BaseLayout>
-  <!-- Hero -->
-  <section class="relative overflow-hidden">
-    <div id="hero-glow" class="absolute inset-0 -z-10 will-change-transform" aria-hidden="true">
-      <div class="glow-blob glow-blob-a"></div>
-      <div class="glow-blob glow-blob-b"></div>
-      <div class="horizon-grid"></div>
-    </div>
-
-    <div class="mx-auto max-w-5xl px-6 pb-24 pt-20 sm:pb-32 sm:pt-28">
-      <p class="eyebrow hero-enter">tess-it — indie app studio</p>
-      <h1
-        class="hero-enter mt-5 max-w-3xl font-display text-4xl font-medium leading-[1.08] tracking-tight sm:text-6xl"
-        style="--enter-delay: 90ms"
-      >
-        Small apps, <span class="text-accent">carefully made</span>.
-      </h1>
-      <p
-        class="hero-enter mt-6 max-w-xl text-lg leading-relaxed text-ink-muted"
-        style="--enter-delay: 180ms"
-      >
-        I&rsquo;m Emir, an indie developer from Ukraine building useful tools for Mac, mobile, and
-        the web.
-      </p>
-      <div class="hero-enter mt-10 flex flex-wrap gap-3" style="--enter-delay: 270ms">
-        <a
-          href="#apps"
-          class="rounded-lg bg-tangerine px-5 py-2.5 text-sm font-medium text-[#fffdf7] transition-[translate,scale] duration-200 hover:-translate-y-0.5 active:scale-[0.97] dark:text-[#16141f]"
+  <!--
+    The desk. The introduction is a note that slides in from the left edge
+    of the page, the way SlideNote slides in from the edge of a Mac. Its tab
+    tucks it away and pulls it back. This is the site's one moving moment.
+  -->
+  <section class="desk" aria-label="Introduction">
+    <div class="desk-grid">
+      <div class="note-wrap">
+        <article id="intro-note" class="note">
+          <div class="note-body">
+            <h1>Small apps, carefully made.</h1>
+            <p class="mt-6 max-w-[32rem] text-[1.12rem] leading-relaxed">
+              I&rsquo;m Emir, an independent developer in Ukraine. I make small tools for Mac,
+              phones and the web. The first one, SlideNote, is on its way to the Mac App Store.
+            </p>
+            <p class="muted mt-4 max-w-[32rem] leading-relaxed">
+              I also build for clients: apps that talk to hardware, internal tools for small
+              businesses, and first versions you can show in a week.
+            </p>
+            <p class="mt-8 flex flex-wrap gap-x-7 gap-y-2 font-medium">
+              <a href="#apps" class="link">See the apps</a>
+              <a href="/work/" class="link">Work with me</a>
+            </p>
+          </div>
+        </article>
+        <button
+          id="note-tab"
+          type="button"
+          class="note-tab"
+          aria-controls="intro-note"
+          aria-expanded="true"
+          aria-label="Tuck the note away"
         >
-          Browse apps
-        </a>
-        <a
-          href="/contact/"
-          class="rounded-lg border border-line px-5 py-2.5 text-sm font-medium transition-[border-color,scale] duration-200 hover:border-tangerine active:scale-[0.97]"
-        >
-          Get in touch
-        </a>
+          <span class="grip" aria-hidden="true"></span>
+        </button>
       </div>
-    </div>
-  </section>
 
-  <!-- Apps -->
-  <section id="apps" class="mx-auto max-w-5xl scroll-mt-12 px-6 pt-8 sm:pt-12">
-    <p class="eyebrow reveal">01 / Apps</p>
-    <h2 class="heading-rule reveal mt-4 font-display text-3xl font-medium tracking-tight sm:text-4xl">
-      What I&rsquo;m building
-    </h2>
-
-    {
-      featured && (
-        <div class="reveal mt-12" style={`--app-accent: var(--su-${f.accent})`}>
-          <div class="grid gap-8 lg:grid-cols-2 lg:items-center">
-            <a href={`/${fSlug}/`} class="featured-media group order-2 lg:order-1">
+      {
+        featured && (
+          <figure class="desk-item">
+            <a href={`/${featuredSlug}/`} class="block">
               <img
-                src={f.screenshots?.[0] ?? f.icon}
-                alt={`${f.name} screenshot`}
+                src={featured.screenshots?.[0] ?? featured.icon}
+                alt={`${featured.name} open on a Mac desktop`}
                 width="1280"
                 height="800"
                 loading="eager"
-                class="aspect-[16/10] w-full rounded-2xl border border-line bg-surface object-cover transition-transform duration-300 group-hover:-translate-y-1"
+                class="w-full rounded-lg border border-line bg-surface shadow-[0_18px_40px_-28px_rgb(0_0_0/0.45)]"
               />
             </a>
-            <div class="order-1 lg:order-2">
-              <div class="flex items-center gap-3">
-                <img
-                  src={f.icon}
-                  alt=""
-                  width="48"
-                  height="48"
-                  class="size-11 rounded-[14px]"
-                  transition:name={`app-icon-${fSlug}`}
-                />
-                <p class="eyebrow">Featured app</p>
-              </div>
-              <h3 class="mt-5 font-display text-3xl font-medium tracking-tight">{f.name}</h3>
-              <p class="mt-3 max-w-md text-lg leading-relaxed text-ink-muted">{f.tagline}</p>
-              {fShowBadge && (
-                <div class="mt-7">
-                  <AppStoreBadge url={f.appStoreUrl} store={fStore} />
-                </div>
-              )}
-              <a
-                href={`/${fSlug}/`}
-                class="mt-6 inline-flex items-center gap-1.5 font-medium text-accent underline decoration-2 underline-offset-4 transition-colors hover:decoration-magenta"
-              >
-                Explore {f.name}
-                <span aria-hidden="true">→</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      )
-    }
-
-    {
-      rest.length > 0 && (
-        <>
-          <p class="eyebrow reveal mt-20">More apps</p>
-          <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {rest.map((app, i) => (
-              <AppCard app={app} index={i} />
-            ))}
-          </div>
-        </>
-      )
-    }
+            <figcaption class="muted mt-3 text-[0.9rem]">
+              {featured.name}: {featured.tagline.charAt(0).toLowerCase() + featured.tagline.slice(1)}
+            </figcaption>
+          </figure>
+        )
+      }
+    </div>
   </section>
 
-  <!-- About snippet -->
-  <section class="mx-auto max-w-5xl px-6 pt-24 sm:pt-32">
-    <p class="eyebrow reveal">02 / About</p>
-    <h2 class="heading-rule reveal mt-4 font-display text-3xl font-medium tracking-tight sm:text-4xl">
-      Hi, I&rsquo;m Emir
-    </h2>
-    <div class="reveal mt-8 max-w-2xl space-y-4 leading-relaxed text-ink-muted">
-      <p>
-        I&rsquo;m a developer from Ukraine who&rsquo;s been building software for over a decade —
-        seventeen commercial projects across mobile, web, and desktop. These days I put that
-        experience into apps of my own: small, colorful, carefully made tools.
-      </p>
-      <p class="flex flex-wrap gap-x-6 gap-y-2">
-        <a
-          href="/about/"
-          class="font-medium text-accent underline decoration-2 underline-offset-4 transition-colors hover:decoration-magenta"
-        >
-          More about me →
-        </a>
-        <a
-          href="/work/"
-          class="font-medium text-accent underline decoration-2 underline-offset-4 transition-colors hover:decoration-magenta"
-        >
-          Work with me →
-        </a>
-      </p>
-    </div>
+  <section id="apps" class="mx-auto max-w-5xl scroll-mt-8 px-6 pt-24">
+    <h2>Apps</h2>
+    <p class="muted mt-3 max-w-[36rem]">
+      Each one does one job, works offline and asks for no account.
+    </p>
+    <ul class="mt-10 border-t border-line">
+      {apps.map((app) => <AppCard app={app} />)}
+    </ul>
   </section>
 </BaseLayout>
 
 <style>
-  /* Featured app screenshot: soft accent-tinted lift. */
-  .featured-media img {
-    box-shadow: 0 20px 50px -32px var(--app-accent, transparent);
-  }
-  .featured-media:hover img {
-    box-shadow: 0 26px 60px -28px var(--app-accent, transparent);
-  }
-
-  /* Ambient sunset glow: two blurred blobs drifting very slowly. The mask
-     fades the layer out before the section edge so overflow-hidden never
-     cuts the blur with a hard seam (also matters while parallaxing). */
-  #hero-glow {
-    mask-image: linear-gradient(to bottom, black 45%, transparent 85%);
+  /* Content column starts at the same x as the header, so the note's text
+     lines up with "tess-it" while its paper runs to the page's left edge. */
+  .desk {
+    --gutter: max(1.5rem, calc((100vw - 64rem) / 2 + 1.5rem));
+    overflow-x: clip;
+    padding-top: 1.5rem;
   }
 
-  .glow-blob {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(90px);
-    opacity: 0.1;
+  .desk-grid {
+    display: grid;
+    gap: 3rem;
+    align-items: center;
   }
 
-  :global(.dark) .glow-blob {
-    opacity: 0.14;
-  }
-
-  .glow-blob-a {
-    width: 480px;
-    height: 480px;
-    top: -160px;
-    left: -120px;
-    background: var(--su-tangerine);
-    animation: drift-a 26s ease-in-out infinite alternate;
-  }
-
-  .glow-blob-b {
-    width: 420px;
-    height: 420px;
-    top: -60px;
-    right: -140px;
-    background: var(--su-magenta);
-    animation: drift-b 32s ease-in-out infinite alternate;
-  }
-
-  @keyframes drift-a {
-    to {
-      transform: translate(70px, 50px) scale(1.12);
+  @media (min-width: 960px) {
+    .desk-grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      padding-right: var(--gutter);
     }
   }
 
-  @keyframes drift-b {
-    to {
-      transform: translate(-60px, 70px) scale(1.08);
+  .note-wrap {
+    position: relative;
+    margin-right: 2.25rem; /* room for the tab */
+  }
+
+  .note {
+    background: var(--su-surface);
+    border: 1px solid var(--su-border);
+    border-left: 0;
+    border-radius: 0 6px 6px 0;
+    box-shadow: 10px 14px 34px -22px rgb(0 0 0 / 0.5);
+    transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
+
+  .note-body {
+    padding: 3rem 2.5rem 3rem var(--gutter);
+  }
+
+  @media (min-width: 960px) {
+    .note-body {
+      padding-top: 4.5rem;
+      padding-bottom: 4.5rem;
     }
   }
 
-  /* Faint retro horizon: horizontal scanlines fading toward the top. */
-  .horizon-grid {
+  /* The amber tab hangs off the note's right edge, like SlideNote's. */
+  .note-tab {
     position: absolute;
-    inset: 0;
-    background-image: repeating-linear-gradient(
-      to bottom,
-      var(--su-border) 0,
-      var(--su-border) 1px,
-      transparent 1px,
-      transparent 56px
-    );
-    mask-image: linear-gradient(to top, rgb(0 0 0 / 0.7), transparent 75%);
+    top: 2.5rem;
+    left: 100%;
+    width: 2.25rem;
+    height: 5.5rem;
+    display: grid;
+    place-items: center;
+    background: var(--su-tab);
+    border-radius: 0 6px 6px 0;
+    cursor: pointer;
+    transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
+
+  .grip {
+    width: 0.55rem;
+    height: 1.6rem;
+    background:
+      linear-gradient(#16191d, #16191d) left / 2px 100% no-repeat,
+      linear-gradient(#16191d, #16191d) right / 2px 100% no-repeat;
+    opacity: 0.55;
+  }
+
+  /* Tucked: the script moves note and tab left by the note's width, so the
+     note leaves the page and the tab rests against the left edge. */
+
+  /* First arrival: one slide in from the edge, on page load. */
+  @media (prefers-reduced-motion: no-preference) {
+    .note-wrap {
+      animation: arrive 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) 0.15s both;
+    }
+  }
+
+  @keyframes arrive {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+
+  .desk-item {
+    padding: 0 1.5rem;
+  }
+
+  @media (min-width: 960px) {
+    .desk-item {
+      padding: 0;
+    }
   }
 </style>
 
 <script>
-  // Subtle hero parallax: the glow layer scrolls at ~1/5 speed.
-  // Registered once; element is re-looked-up after each view transition.
-  let glow: HTMLElement | null = null;
-  let ticking = false;
+  const wrap = document.querySelector<HTMLElement>('.note-wrap');
+  const note = document.getElementById('intro-note');
+  const tab = document.getElementById('note-tab');
 
-  const onScroll = () => {
-    if (!glow || ticking) return;
-    ticking = true;
-    requestAnimationFrame(() => {
-      if (glow) glow.style.transform = `translateY(${window.scrollY * 0.2}px)`;
-      ticking = false;
+  if (wrap && note && tab) {
+    // The tab must travel exactly as far as the note, which is wider than
+    // the tab's own box, so set the distance from the note's real width.
+    const place = () => {
+      const tucked = wrap.classList.contains('is-tucked');
+      const d = tucked ? `translateX(-${note.offsetWidth}px)` : '';
+      note.style.transform = d;
+      tab.style.transform = d;
+    };
+
+    tab.addEventListener('click', () => {
+      // Drop the arrival animation so it doesn't replay or fight the move.
+      wrap.style.animation = 'none';
+      const tucked = wrap.classList.toggle('is-tucked');
+      tab.setAttribute('aria-expanded', String(!tucked));
+      tab.setAttribute('aria-label', tucked ? 'Pull the note out' : 'Tuck the note away');
+      note.toggleAttribute('inert', tucked);
+      place();
     });
-  };
 
-  document.addEventListener('astro:page-load', () => {
-    glow = document.getElementById('hero-glow');
-    if (glow) onScroll();
-  });
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', place);
   }
 </script>

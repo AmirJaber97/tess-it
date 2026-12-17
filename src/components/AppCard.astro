@@ -3,52 +3,38 @@ import type { CollectionEntry } from 'astro:content';
 
 interface Props {
   app: CollectionEntry<'apps'>;
-  /** Position in the grid, used to stagger the entrance animation. */
-  index?: number;
 }
 
-const { app, index = 0 } = Astro.props;
+const { app } = Astro.props;
 const slug = app.data.slug ?? app.slug;
-const { name, tagline, icon, platforms, accent } = app.data;
+const { name, tagline, icon, platforms, appStoreUrl, playStoreUrl } = app.data;
 
 const platformLabels: Record<string, string> = {
-  ios: 'iOS',
+  ios: 'iPhone',
   android: 'Android',
-  web: 'Web',
+  web: 'the web',
   windows: 'Windows',
-  macos: 'macOS',
+  macos: 'Mac',
   linux: 'Linux',
 };
+
+const labels = platforms.map((p) => platformLabels[p]);
+const forWhat =
+  labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}` : labels[0];
+const status = appStoreUrl || playStoreUrl ? 'Available now' : 'Coming soon';
 ---
 
-<a
-  href={`/${slug}/`}
-  class="app-card reveal group block rounded-2xl border border-line bg-surface p-6 transition-[translate,scale,border-color,box-shadow] duration-300 ease-out hover:-translate-y-1 active:scale-[0.985]"
-  style={`--app-accent: var(--su-${accent}); --reveal-delay: ${index * 90}ms`}
->
-  <img
-    src={icon}
-    alt=""
-    width="64"
-    height="64"
-    loading="lazy"
-    class="size-16 rounded-[18px]"
-    transition:name={`app-icon-${slug}`}
-  />
-  <h3 class="mt-5 font-display text-xl font-medium tracking-tight">{name}</h3>
-  <p class="mt-1.5 text-sm leading-relaxed text-ink-muted">{tagline}</p>
-  {
-    platforms.length > 0 && (
-      <p class="mt-4 font-mono text-[0.7rem] uppercase tracking-[0.14em] text-ink-muted">
-        {platforms.map((p) => platformLabels[p]).join(' · ')}
-      </p>
-    )
-  }
-</a>
-
-<style>
-  .app-card:hover {
-    border-color: var(--app-accent);
-    box-shadow: 0 12px 32px -16px var(--app-accent);
-  }
-</style>
+<li class="border-b border-line">
+  <a href={`/${slug}/`} class="group flex items-start gap-5 py-6">
+    <img src={icon} alt="" width="56" height="56" loading="lazy" class="size-14 shrink-0 rounded-[14px]" />
+    <span class="block">
+      <span class="block text-[1.2rem] font-semibold tracking-tight underline-offset-[0.2em] group-hover:underline">
+        {name}
+      </span>
+      <span class="mt-1 block leading-relaxed">{tagline}</span>
+      <span class="muted mt-1 block text-[0.92rem]">
+        {forWhat ? `For ${forWhat}. ` : ''}{status}.
+      </span>
+    </span>
+  </a>
+</li>

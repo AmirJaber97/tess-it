@@ -5,9 +5,9 @@ import DemoFrame from '../../components/DemoFrame.astro';
 const steps = [
   'Sign in: the demo account is filled in. Any password works except “wrong”.',
   'Open the overdue job at the top of Today and start the test.',
-  'On the readings step, type 4.2 for the first check valve. The test fails and says why; type 6.2 and it passes again.',
+  'On the readings step, type 4.2 for the first check valve and watch the gauge needle swing into the red: the test fails and says why. Type 6.2 and it passes again.',
   'Add the photos the utility asks for, sign, and submit. Watch the upload, then pay the filing fee.',
-  'Stay on the report for about 20 seconds: the utility accepts it. Then open the PDF.',
+  'Stay on the report for about 20 seconds: the utility accepts it and stamps its seal. Then open the PDF.',
   'Profile → Demo controls lets you go offline, fail an upload or decline a card, to see what happens.',
 ];
 
@@ -15,17 +15,17 @@ const shots = [
   {
     src: '/work/field-test/readings.webp',
     title: 'Pass or fail as you type',
-    body: 'The form comes from the type of device being tested, with the limits built in. Enter a reading and the result and the reason appear at once, before the technician leaves the site.',
+    body: 'The form comes from the type of device being tested, with the limits built in. Each reading has a gauge like the one on the test kit, with the pass zone marked. Enter a reading and the result and the reason appear at once, before the technician leaves the site.',
   },
   {
     src: '/work/field-test/sign.webp',
     title: 'Nothing missing, nothing lost',
-    body: 'A checklist before submitting takes you to whatever is missing. Reports and photos wait in an outbox when there is no signal and upload by themselves later.',
+    body: 'A signature that looks like ink, and a checklist before submitting that takes you to whatever is missing. Reports and photos wait in an outbox when there is no signal and upload by themselves later.',
   },
   {
-    src: '/work/field-test/pdf.webp',
+    src: '/work/field-test/accepted.webp',
     title: 'A report the office can file',
-    body: 'Each submitted test becomes a PDF with the readings, the photos stamped with time and place, and the signature. Fees are paid in the app, and the status updates when the review comes back.',
+    body: 'Each submitted test becomes a PDF with the readings, the photos stamped with time and place, and the signature. Fees are paid in the app, and when the utility accepts the report, its seal lands on it.',
   },
 ];
 ---

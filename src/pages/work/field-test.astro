@@ -1,0 +1,172 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DemoFrame from '../../components/DemoFrame.astro';
+
+const steps = [
+  'Sign in: the demo account is filled in. Any password works except “wrong”.',
+  'Open the overdue job at the top of Today and start the test.',
+  'On the readings step, type 4.2 for the first check valve. The test fails and says why; type 6.2 and it passes again.',
+  'Add the photos the utility asks for, sign, and submit. Watch the upload, then pay the filing fee.',
+  'Stay on the report for about 20 seconds: the utility accepts it. Then open the PDF.',
+  'Profile → Demo controls lets you go offline, fail an upload or decline a card, to see what happens.',
+];
+
+const shots = [
+  {
+    src: '/work/field-test/readings.webp',
+    title: 'Pass or fail as you type',
+    body: 'The form comes from the type of device being tested, with the limits built in. Enter a reading and the result and the reason appear at once, before the technician leaves the site.',
+  },
+  {
+    src: '/work/field-test/sign.webp',
+    title: 'Nothing missing, nothing lost',
+    body: 'A checklist before submitting takes you to whatever is missing. Reports and photos wait in an outbox when there is no signal and upload by themselves later.',
+  },
+  {
+    src: '/work/field-test/pdf.webp',
+    title: 'A report the office can file',
+    body: 'Each submitted test becomes a PDF with the readings, the photos stamped with time and place, and the signature. Fees are paid in the app, and the status updates when the review comes back.',
+  },
+];
+---
+
+<BaseLayout
+  title="Field Test, reports from the job site — Tess It"
+  description="A Flutter demo for technicians who test equipment on site: guided test form with live pass and fail, photos, signature, offline outbox, PDF reports and fees."
+>
+  <div class="mx-auto max-w-5xl px-6 pt-10">
+    <a href="/work/" class="link muted text-[0.94rem]">Work with me</a>
+
+    <div class="mt-10 grid items-start gap-14 md:grid-cols-[minmax(0,1fr)_minmax(0,390px)]">
+      <div>
+        <h1>Test reports, filled in at the job site</h1>
+        <div class="prose mt-6 text-[1.1rem] leading-relaxed">
+          <p>
+            Certified technicians in the US test the valves that keep dirty water out of the public
+            supply, and file a report with the water utility for every one. Most of that still
+            happens on paper forms and gets typed up at night.
+          </p>
+          <p>
+            I built this demo in a day before applying for a job that wanted it as an app: the test
+            done step by step on a phone, with the result worked out on the spot, photos, a
+            signature, and the report sent from the site. It runs on a mock server, so every part of
+            it works without one.
+          </p>
+        </div>
+
+        <h2 class="mt-14 text-[1.35rem]">Things to try</h2>
+        <ol class="steps mt-5 grid gap-4 leading-relaxed">
+          {steps.map((s) => <li>{s}</li>)}
+        </ol>
+        <p class="muted mt-6 max-w-[36rem] text-[0.95rem] leading-relaxed">
+          It’s a Flutter app for iPhone and Android; what you see here is the same code built for
+          the web. The phone version uses the real camera and GPS. Here you pick from sample photos
+          instead. The utilities, sites and people are made up.
+        </p>
+      </div>
+
+      <DemoFrame
+        src="/demos/field-test/index.html"
+        poster="/work/field-test/today.webp"
+        title="Field Test demo"
+        note="Takes a few seconds to load the first time."
+      />
+    </div>
+
+    <section class="pt-24" aria-labelledby="does">
+      <h2 id="does">What it does</h2>
+      <div class="mt-10 grid gap-x-10 gap-y-14 md:grid-cols-3">
+        {
+          shots.map((s) => (
+            <article>
+              <img
+                src={s.src}
+                alt=""
+                width="603"
+                height="1311"
+                loading="lazy"
+                class="shot w-full rounded-[18px] border border-line"
+              />
+              <h3 class="mt-5">{s.title}</h3>
+              <p class="muted mt-2 leading-relaxed">{s.body}</p>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="pt-24" aria-labelledby="inside">
+      <h2 id="inside">Under the hood</h2>
+      <div class="prose mt-6 leading-relaxed">
+        <p>
+          <strong>Ready for a real server.</strong> Every request goes through the same network layer
+          a production app would use, with sign-in, token refresh, upload progress and retries. Only
+          the last step is a mock, and one setting points the app at a real API. The contract it
+          expects is written down for the backend team.
+        </p>
+        <p>
+          <strong>Built for bad signal.</strong> Drafts are saved as you go, submissions queue in an
+          outbox, and nothing is lost if the app is closed halfway through a test.
+        </p>
+        <p>
+          <strong>New test types are mostly data.</strong> The forms and their pass limits come from
+          a schema per device type, so adding one doesn’t mean new screens.
+        </p>
+        <p>
+          <strong>Easy to hand over.</strong> Over 160 tests, a clean analyzer, one folder per
+          feature and no code generation.
+        </p>
+      </div>
+    </section>
+
+    <section class="pt-24" aria-labelledby="write">
+      <h2 id="write">Need an app for your field team?</h2>
+      <p class="muted mt-3 max-w-[36rem] leading-relaxed">
+        Inspections, service visits, deliveries: anything filled in on site and sent to an office.
+        Tell me how it works today.
+      </p>
+      <a href="mailto:hello@tess-it.net?subject=Like%20the%20field%20app%20demo" class="mail mt-6 inline-block font-semibold tracking-tight">
+        hello@tess-it.net
+      </a>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .steps {
+    counter-reset: step;
+    max-width: 36rem;
+  }
+
+  .steps li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+  }
+
+  .steps li::before {
+    content: counter(step);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .shot {
+    aspect-ratio: 390 / 600;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .mail {
+    font-size: clamp(1.7rem, 1.2rem + 2.6vw, 2.8rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.16em;
+    text-decoration-color: var(--su-tab);
+  }
+
+  .mail:hover {
+    text-decoration-color: currentColor;
+  }
+</style>

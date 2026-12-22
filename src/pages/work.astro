@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import DemoList from '../components/DemoList.astro';
 
 const mail = 'mailto:hello@tess-it.net?subject=Project%20inquiry';
 
@@ -68,6 +69,14 @@ const work = [
     <p class="muted mt-5 max-w-[36rem] text-[0.95rem]">
       Small projects get a clear scope and one price before I start.
     </p>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 pt-20" aria-labelledby="try">
+    <h2 id="try">Demos you can try</h2>
+    <p class="muted mt-3 max-w-[36rem]">
+      Two apps of the kind clients ask me for, on made-up data. Open one and click around.
+    </p>
+    <div class="mt-8"><DemoList /></div>
   </section>
 
   <section class="mx-auto max-w-5xl px-6 pt-20" aria-labelledby="recent">

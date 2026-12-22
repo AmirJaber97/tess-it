@@ -1,0 +1,31 @@
+---
+import { demos } from '../data/demos';
+---
+
+<ul class="border-t border-line">
+  {
+    demos.map((d) => (
+      <li class="border-b border-line">
+        <a href={d.href} class="group flex items-start gap-5 py-6">
+          <img src={d.thumb} alt="" width="56" height="84" loading="lazy" class="thumb shrink-0 rounded-md border border-line" />
+          <span class="block">
+            <span class="block text-[1.2rem] font-semibold tracking-tight underline-offset-[0.2em] group-hover:underline">
+              {d.name}
+            </span>
+            <span class="mt-1 block max-w-[40rem] leading-relaxed">{d.line}</span>
+            <span class="muted mt-1 block text-[0.92rem]">{d.stack} Try it in your browser.</span>
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .thumb {
+    width: 56px;
+    height: 84px;
+    object-fit: cover;
+    object-position: top;
+  }
+</style>

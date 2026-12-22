@@ -1,0 +1,88 @@
+---
+/*
+ * A live demo in a phone-sized frame. It starts as a screenshot with a
+ * button, so the demo (a whole app) only loads when someone asks for it.
+ * On a phone the button opens the demo full screen instead.
+ */
+interface Props {
+  src: string;
+  poster: string;
+  title: string;
+  note?: string;
+}
+
+const { src, poster, title, note } = Astro.props;
+---
+
+<figure class="demo">
+  <div class="demo-screen" data-demo-screen>
+    <img src={poster} alt={`${title}, first screen`} width="390" height="844" loading="eager" />
+  </div>
+  <figcaption class="mt-4 grid justify-items-center gap-2 text-center">
+    <a href={src} class="demo-start" data-demo-start data-src={src} data-title={title}>Start the demo</a>
+    {note && <span class="muted text-[0.9rem]">{note}</span>}
+    <a href={src} class="link muted text-[0.9rem]" target="_blank" rel="noopener">Open full screen</a>
+  </figcaption>
+</figure>
+
+<style>
+  .demo {
+    margin: 0 auto;
+    width: min(100%, 390px);
+  }
+
+  /* A plain frame, not a drawing of a particular phone. */
+  .demo-screen {
+    aspect-ratio: 390 / 844;
+    border: 10px solid var(--su-ink);
+    border-radius: 34px;
+    overflow: hidden;
+    background: var(--su-surface);
+  }
+
+  .demo-screen img,
+  .demo-screen :global(iframe) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .demo-start {
+    display: inline-block;
+    padding: 0.7rem 1.4rem;
+    border-radius: 6px;
+    background: var(--su-ink);
+    color: var(--su-bg);
+    font-weight: 600;
+  }
+
+  .demo-start:hover {
+    background: color-mix(in srgb, var(--su-ink) 85%, var(--su-bg));
+  }
+
+  .demo-start[hidden] {
+    display: none;
+  }
+</style>
+
+<script>
+  // From 768px wide the demo runs inside the frame; below that the link
+  // simply opens it full screen.
+  document.querySelectorAll<HTMLAnchorElement>('[data-demo-start]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      if (!matchMedia('(min-width: 768px)').matches) return;
+      e.preventDefault();
+      const screen = a.closest('figure')?.querySelector('[data-demo-screen]');
+      if (!screen) return;
+      const frame = document.createElement('iframe');
+      frame.src = a.dataset.src!;
+      frame.title = a.dataset.title!;
+      screen.replaceChildren(frame);
+      a.hidden = true;
+      frame.focus();
+    });
+  });
+</script>

@@ -1,0 +1,172 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DemoFrame from '../../components/DemoFrame.astro';
+
+const steps = [
+  'Type a few letters of a plate, a phone number or a surname into the plate at the top.',
+  'Open the Golf that’s in a bay and add a job: start typing “Заміна” and the price fills in from past orders.',
+  'Press “Готово, повідомити власника” to see the message the owner would get.',
+  'Go to Нагадування, the cars due for a service, and send one a reminder.',
+  'Take a new car in with “Прийняти авто”. A Latin plate like “ab 1234 ck” is fixed for you.',
+];
+
+const shots = [
+  {
+    src: '/work/garage/reminders.webp',
+    title: 'Reminders bring cars back',
+    body: 'Every car has a service interval. When one comes due, the shop sends the owner a Viber, Telegram or SMS message in one tap. This is the part a shop pays for: a car that would have gone somewhere else comes back.',
+  },
+  {
+    src: '/work/garage/order.webp',
+    title: 'A work order that adds itself up',
+    body: 'Jobs and parts with prices the shop has used before, a total, and a printout for the customer to sign. When it’s done, one button tells the owner the car is ready and what it costs.',
+  },
+  {
+    src: '/work/garage/car.webp',
+    title: 'Every car’s history in one place',
+    body: 'What was done, when, at what mileage and for how much. No more paging back through the book when a customer asks what was changed last time.',
+  },
+];
+---
+
+<BaseLayout
+  title="Бокс, a repair shop’s paper book on a phone — Tess It"
+  description="A demo app for a car repair shop in Vinnytsia: clients, cars, repair history, work orders and service reminders, in Ukrainian, built for a phone."
+>
+  <div class="mx-auto max-w-5xl px-6 pt-10">
+    <a href="/work/" class="link muted text-[0.94rem]">Work with me</a>
+
+    <div class="mt-10 grid items-start gap-14 md:grid-cols-[minmax(0,1fr)_minmax(0,390px)]">
+      <div>
+        <h1>A repair shop’s paper book, on a phone</h1>
+        <div class="prose mt-6 text-[1.1rem] leading-relaxed">
+          <p>
+            A car repair shop near me keeps every client, car and repair in a paper book. Finding
+            what was done to a car last year means paging back through months of handwriting. And a
+            book can’t tell you whose oil change is due, so those customers drift off to another
+            shop.
+          </p>
+          <p>
+            Бокс (“the bay”) is the demo I built to show them. It does the book’s job, then one
+            thing the book can’t: it tells you which customers to call this week.
+          </p>
+        </div>
+
+        <h2 class="mt-14 text-[1.35rem]">Things to try</h2>
+        <ol class="steps mt-5 grid gap-4 leading-relaxed">
+          {steps.map((s) => <li>{s}</li>)}
+        </ol>
+        <p class="muted mt-6 max-w-[36rem] text-[0.95rem] leading-relaxed">
+          It’s in Ukrainian, like the shop. Everyone in it is made up, and nothing is sent: where
+          the real app would open Viber, the demo shows you the message.
+        </p>
+      </div>
+
+      <DemoFrame
+        src="/demos/garage/index.html"
+        poster="/work/garage/today.webp"
+        title="Бокс demo"
+        note="Your changes stay in your browser."
+      />
+    </div>
+
+    <section class="pt-24" aria-labelledby="does">
+      <h2 id="does">What it does</h2>
+      <div class="mt-10 grid gap-x-10 gap-y-14 md:grid-cols-3">
+        {
+          shots.map((s) => (
+            <article>
+              <img
+                src={s.src}
+                alt=""
+                width="390"
+                height="844"
+                loading="lazy"
+                class="shot w-full rounded-[18px] border border-line"
+              />
+              <h3 class="mt-5">{s.title}</h3>
+              <p class="muted mt-2 leading-relaxed">{s.body}</p>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="pt-24" aria-labelledby="choices">
+      <h2 id="choices">Choices I made</h2>
+      <div class="prose mt-6 leading-relaxed">
+        <p>
+          <strong>The search box is a number plate.</strong> In a shop, a car is its plate. The
+          first thing on the screen is a blank Ukrainian plate, and you can also type a phone
+          number or a surname into it.
+        </p>
+        <p>
+          <strong>It looks like their book, not like a dashboard.</strong> The main page is today’s
+          page: cars in the bays, cars waiting to be collected, what was handed back and the day’s
+          takings. Blue ink, and red only for what’s late.
+        </p>
+        <p>
+          <strong>Phone first, with big buttons.</strong> The person filling it in is standing next
+          to a car, often with dirty hands. Everything fits on a phone; it also works on a laptop at
+          the desk.
+        </p>
+        <p>
+          <strong>What a real version adds.</strong> A server with backups, so the book survives a
+          lost phone; messages actually sent through Viber or a Telegram bot; and, because
+          blackouts are part of life here, a phone that keeps working without a connection and
+          catches up later.
+        </p>
+      </div>
+    </section>
+
+    <section class="pt-24" aria-labelledby="write">
+      <h2 id="write">Want one for your business?</h2>
+      <p class="muted mt-3 max-w-[36rem] leading-relaxed">
+        A shop, a salon, a clinic: anything that still runs on a notebook. Write and tell me how you
+        work now.
+      </p>
+      <a href="mailto:hello@tess-it.net?subject=Like%20the%20garage%20demo" class="mail mt-6 inline-block font-semibold tracking-tight">
+        hello@tess-it.net
+      </a>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .steps {
+    counter-reset: step;
+    max-width: 36rem;
+  }
+
+  .steps li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+  }
+
+  .steps li::before {
+    content: counter(step);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .shot {
+    aspect-ratio: 390 / 600;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .mail {
+    font-size: clamp(1.7rem, 1.2rem + 2.6vw, 2.8rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.16em;
+    text-decoration-color: var(--su-tab);
+  }
+
+  .mail:hover {
+    text-decoration-color: currentColor;
+  }
+</style>

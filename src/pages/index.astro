@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import AppCard from '../components/AppCard.astro';
+import DemoList from '../components/DemoList.astro';
 
 const apps = (await getCollection('apps', ({ data }) => data.published)).sort(
   (a, b) => b.data.releaseDate.valueOf() - a.data.releaseDate.valueOf()
@@ -80,6 +81,14 @@ const featuredSlug = featured?.slug ?? apps[0]?.slug;
     <ul class="mt-10 border-t border-line">
       {apps.map((app) => <AppCard app={app} />)}
     </ul>
+  </section>
+
+  <section id="demos" class="mx-auto max-w-5xl scroll-mt-8 px-6 pt-24">
+    <h2>Built for businesses</h2>
+    <p class="muted mt-3 max-w-[36rem]">
+      Demos of the kind of work I do for clients. Both run right here in the browser.
+    </p>
+    <div class="mt-10"><DemoList /></div>
   </section>
 </BaseLayout>
 
